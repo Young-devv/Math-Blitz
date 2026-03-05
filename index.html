@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Math Blitz Collège - 200 niveaux (feedback & fin)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    margin: 0; padding: 20px;
+    min-height: 100vh;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  #intro {
+  position: fixed;
+  top:0; left:0; right:0; bottom:0;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2em;
+  color: white;
+  animation: fadeOut 2s ease forwards;
+  animation-delay: 2s;
+  z-index: 999;
+}
+@keyframes fadeOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+  /* Carte des niveaux */
+  #levelMap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 420px;
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+  .level-btn {
+    background: #2a2a44;
+    border-radius: 14px;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+    transition: background-color 0.3s ease;
+    position: relative;
+    user-select: none;
+  }
+  .level-btn.locked {
+    background: #555577;
+    cursor: default;
+    filter: grayscale(70%);
+  }
+  .level-btn:hover:not(.locked) {
+    background: #4caf50;
+  }
+  .level-num {
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin-bottom: 5px;
+  }
+  .stars {
+    font-size: 1.2rem;
+    color: gold;
+  }
+  .lock-icon {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 1.5rem;
+    color: #ccc;
+  }
+
+  /* Conteneur du jeu */
+  #game {
+    background: #1e1e2f;
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  #levelInfo {
+    font-weight: 700;
+    font-size: 1.3rem;
+  }
+  #question {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 20px 0;
+    text-align: center;
+    min-height: 56px;
+  }
+  #answer {
+    font-size: 1.5rem;
+    padding: 12px 15px;
+    width: 100%;
+    border-radius: 12px;
+    border: none;
+    outline: none;
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 15px;
+  }
+  #submitBtn {
+    background: #ff6f61;
+    border: none;
+    padding: 14px 0;
+    width: 100%;
+    font-size: 1.4rem;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    color: white;
+    transition: background-color 0.3s ease;
+  }
+  #submitBtn:hover:not(:disabled) {
+    background: #ff3b2e;
+  }
+  #submitBtn:disabled {
+    background: #6c6c6c;
+    cursor: default;
+  }
+  #timer {
+    font-size: 1.2rem;
+    margin: 15px 0 5px 0;
+    font-weight: 700;
+  }
+  #scoreboard {
+    font-size: 1.1rem;
+    margin-top: 10px;
+    font-weight: 500;
+  }
+  #starsInGame {
+    margin-top: 15px;
+    font-size: 2rem;
+    color: gold;
+  }
+  #backBtn {
+    margin-top: 20px;
+    background: #444466;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    font-size: 1.1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  #backBtn:hover {
+    background: #666688;
+  }
+
+  /* Message temporaire (feedback) */
+  #feedbackMsg {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    padding: 12px 24px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 1.3rem;
+    color: white;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 10;
+  }
+  #feedbackMsg.show {
+    opacity: 1;
+  }
+
+  /* Écran final stylé */
+  #finalScreen {
+    position: fixed;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: 700;
+    font-size: 1.6rem;
+    padding: 30px 20px;
+    z-index: 9999;
+    text-align: center;
+    border-radius: 20px;
+  }
+  #finalScreen.success {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+  }
+  #finalScreen.fail {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+  }
+  #finalScreen h2 {
+    margin-bottom: 15px;
+    font-size: 2rem;
+  }
+  #finalStars {
+    font-size: 4rem;
+    color: gold;
+    margin: 15px 0;
+    animation: starPulse 1.5s infinite alternate;
+  }
+  @keyframes starPulse {
+    0% { text-shadow: 0 0 5px gold; transform: scale(1);}
+    100% { text-shadow: 0 0 15px gold; transform: scale(1.2);}
+  }
+  #finalButtons {
+    display: flex;
+    gap: 20px;
+    margin-top: 25px;
+  }
+  #finalButtons button {
+    padding: 12px 28px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    border-radius: 15px;
+    border: none;
+    cursor: pointer;
+    background: #222;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    transition: background-color 0.3s ease;
+    min-width: 130px;
+  }
+  #finalButtons button:hover {
+    background: #555;
+  }
+  #finalButtons button:disabled {
+    background: #555;
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+<h1>Math Blitz Collège - 200 niveaux</h1>
+<div id="intro">Math Blitz</div>
+<div id="levelMap"></div>
+
+<div id="game">
+  <div id="levelInfo">Niveau 1</div>
+  <div id="question">Question ici</div>
+  <input type="number" id="answer" autocomplete="off" inputmode="numeric" pattern="[0-9]*" />
+  <button id="submitBtn">Valider</button>
+  <div id="timer">Temps restant: 15s</div>
+  <div id="scoreboard">Score: 0 | Étoiles: 0</div>
+  <div id="starsInGame"></div>
+  <button id="backBtn">Retour à la carte</button>
+  <div id="feedbackMsg"></div>
+</div>
+
+<!-- Écran final -->
+<div id="finalScreen" role="dialog" aria-modal="true" aria-labelledby="finalTitle" aria-describedby="finalDesc">
+  <h2 id="finalTitle">Résultat du niveau</h2>
+  <div id="finalMessage"></div>
+  <div id="finalStars"></div>
+  <div id="finalButtons">
+    <button id="btnContinue">Continuer</button>
+    <button id="btnBack">Retour à la carte</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const levelMax = 200;
+  const questionsPerLevel = 7;
+  const timePerQuestion = 12;
+  let currentLevel = null;
+  let questionCount = 0;
+  let score = 0;
+  let stars = 0;
+  let timeLeft = timePerQuestion;
+  let timerId = null;
+  let correctAnswer = 0;
+
+  const minScorePercentToPass = 0.6;
+
+  let progress = JSON.parse(localStorage.getItem('mathBlitzProgress')) || {};
+
+  const levelMap = document.getElementById('levelMap');
+  const game = document.getElementById('game');
+  const levelInfo = document.getElementById('levelInfo');
+  const questionEl = document.getElementById('question');
+  const answerInput = document.getElementById('answer');
+  const submitBtn = document.getElementById('submitBtn');
+  const timerEl = document.getElementById('timer');
+  const scoreboard = document.getElementById('scoreboard');
+  const starsInGame = document.getElementById('starsInGame');
+  const backBtn = document.getElementById('backBtn');
+
+  const feedbackMsg = document.getElementById('feedbackMsg');
+
+  const finalScreen = document.getElementById('finalScreen');
+  const finalMessage = document.getElementById('finalMessage');
+  const finalStars = document.getElementById('finalStars');
+  const btnContinue = document.getElementById('btnContinue');
+  const btnBack = document.getElementById('btnBack');
+
+  function saveProgress() {
+    localStorage.setItem('mathBlitzProgress', JSON.stringify(progress));
+  }
+
+  function canAccessLevel(level) {
+    if(level === 1) return true;
+    let prev = progress[level - 1];
+    return prev && prev.score >= minScorePercentToPass;
+  }
+
+  function renderLevelMap() {
+    levelMap.innerHTML = '';
+    for(let i=1; i<=levelMax; i++) {
+      const btn = document.createElement('button');
+      btn.classList.add('level-btn');
+      btn.textContent = i;
+      btn.dataset.level = i;
+
+      if(!canAccessLevel(i)) {
+        btn.classList.add('locked');
+        const lockIcon = document.createElement('span');
+        lockIcon.classList.add('lock-icon');
+        lockIcon.textContent = '🔒';
+        btn.appendChild(lockIcon);
+      } else {
+        let levelProgress = progress[i] || { stars:0, score:0 };
+        btn.title = `Niveau ${i} - Score: ${(levelProgress.score*100||0).toFixed(0)}% - Étoiles: ${levelProgress.stars || 0}/3`;
+      }
+
+      const starsSpan = document.createElement('div');
+      starsSpan.classList.add('stars');
+      starsSpan.textContent = '★'.repeat((progress[i]?.stars || 0)) + '☆'.repeat(3 - (progress[i]?.stars || 0));
+      btn.appendChild(starsSpan);
+
+      if(canAccessLevel(i)) {
+        btn.addEventListener('click', () => startLevel(i));
+      }
+
+      levelMap.appendChild(btn);
+    }
+  }
+
+  function getRandomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function generateQuestion(level) {
+    let a, b, op;
+    if(level <= 70) {
+      a = getRandomInt(10, 100 + 5 * level);
+      b = getRandomInt(10, 100 + 5 * level);
+      op = Math.random() < 0.5 ? '+' : '-';
+      if(op === '-' && b > a) [a, b] = [b, a];
+    } else if(level <= 140) {
+      a = getRandomInt(2, 20);
+      b = getRandomInt(2, 20);
+      op = '*';
+    } else {
+      b = getRandomInt(2, 20);
+      let c = getRandomInt(2, 20);
+      a = b * c;
+      op = '/';
+    }
+    switch(op) {
+      case '+': correctAnswer = a + b; break;
+      case '-': correctAnswer = a - b; break;
+      case '*': correctAnswer = a * b; break;
+      case '/': correctAnswer = a / b; break;
+    }
+    return `${a} ${op} ${b} = ?`;
+  }
+
+  function startTimer() {
+    timeLeft = timePerQuestion;
+    timerEl.textContent = `Temps restant: ${timeLeft}s`;
+    timerId = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = `Temps restant: ${timeLeft}s`;
+      if(timeLeft <= 0) {
+        clearInterval(timerId);
+        submitAnswer(false, true);
+      }
+    }, 1000);
+  }
+
+  function showFeedback(msg, color='white') {
+    feedbackMsg.textContent = msg;
+    feedbackMsg.style.color = color;
+    feedbackMsg.classList.add('show');
+    setTimeout(() => {
+      feedbackMsg.classList.remove('show');
+    }, 1400);
+  }
+
+  function submitAnswer(manual = true, timeout = false) {
+    clearInterval(timerId);
+    submitBtn.disabled = true;
+    answerInput.disabled = true;
+
+    const userAnswer = parseFloat(answerInput.value);
+    let correct = false;
+
+    if(manual && !timeout) {
+      correct = Math.abs(userAnswer - correctAnswer) < 0.0001;
+    }
+
+    if(timeout) {
+      showFeedback("⏰ Temps écoulé !", "#f44336");
+    } else if(correct) {
+      score += 10 + timeLeft;
+      showFeedback("✅ Bonne réponse !", "#4caf50");
+    } else {
+      showFeedback(`❌ Mauvaise réponse ! (Réponse: ${correctAnswer})`, "#f44336");
+    }
+
+    questionCount++;
+    updateScoreboard();
+
+    // Après 1.4s de feedback, on continue ou on termine
+    setTimeout(() => {
+      if(questionCount >= questionsPerLevel) {
+        finishLevel();
+      } else {
+        nextQuestion();
+      }
+    }, 1400);
+  }
+
+  function updateScoreboard() {
+    scoreboard.textContent = `Score: ${score} | Étoiles: ${stars}`;
+  }
+
+  function finishLevel() {
+    let maxScore = questionsPerLevel * (10 + timePerQuestion);
+    let percent = score / maxScore;
+    if(percent > 0.85) stars = 3;
+    else if(percent > 0.6) stars = 2;
+    else if(percent > 0.3) stars = 1;
+    else stars = 0;
+
+    starsInGame.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+    if(!progress[currentLevel] || progress[currentLevel].stars < stars || progress[currentLevel].score < percent) {
+      progress[currentLevel] = { stars, score: percent };
+      saveProgress();
+    }
+
+    const passed = percent >= minScorePercentToPass;
+
+    showFinalScreen(passed, percent);
+  }
+
+  function resetGameVars(level) {
+    currentLevel = level;
+    questionCount = 0;
+    score = 0;
+    stars = 0;
+    submitBtn.disabled = false;
+    answerInput.disabled = false;
+    starsInGame.textContent = '';
+    levelInfo.textContent = `Niveau ${currentLevel}`;
+    feedbackMsg.classList.remove('show');
+  }
+
+  function nextQuestion() {
+    answerInput.value = '';
+    submitBtn.disabled = false;
+    answerInput.disabled = false;
+    questionEl.textContent = generateQuestion(currentLevel);
+    answerInput.focus();
+    startTimer();
+  }
+
+  function startLevel(level) {
+    if(!canAccessLevel(level)) {
+      alert("Tu dois d'abord réussir le niveau précédent avec un score suffisant !");
+      return;
+    }
+    resetGameVars(level);
+    levelMap.style.display = 'none';
+    finalScreen.style.display = 'none';
+    game.style.display = 'flex';
+    nextQuestion();
+  }
+
+  function showLevelMap() {
+    game.style.display = 'none';
+    finalScreen.style.display = 'none';
+    levelMap.style.display = 'flex';
+    renderLevelMap();
+  }
+
+  function showFinalScreen(passed, percent) {
+    finalScreen.style.display = 'flex';
+    finalScreen.className = passed ? 'success' : 'fail';
+
+    if(passed) {
+      finalMessage.textContent = `🎉 Bravo, tu as réussi le niveau ${currentLevel} avec ${(percent*100).toFixed(0)}% de score !`;
+    } else {
+      finalMessage.textContent = `😞 Tu n'as pas atteint le score requis pour passer au niveau suivant.\nScore obtenu : ${(percent*100).toFixed(0)}%`;
+    }
+    finalStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+    btnContinue.disabled = !passed || currentLevel >= levelMax;
+  }
+
+  // Évènements boutons
+  submitBtn.addEventListener('click', () => submitAnswer(true, false));
+  answerInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && !submitBtn.disabled) {
+      submitAnswer(true, false);
+    }
+  });
+  backBtn.addEventListener('click', showLevelMap);
+  btnBack.addEventListener('click', showLevelMap);
+  btnContinue.addEventListener('click', () => {
+    if(currentLevel < levelMax) {
+      startLevel(currentLevel + 1);
+    }
+  });
+
+  // Initial render
+  renderLevelMap();
+  showLevelMap();
+
+})();
+</script>
+</body>
+</html>
